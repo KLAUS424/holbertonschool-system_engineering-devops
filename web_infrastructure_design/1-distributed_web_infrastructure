@@ -1,0 +1,254 @@
+Infrastructure Components Explained
+Additional Elements and Their Purpose
+1. Load Balancer (HAProxy)
+Why added: To distribute incoming traffic across multiple servers
+
+Prevents overloading a single server
+
+Provides high availability
+
+Enables zero-downtime maintenance
+
+Improves response time for users
+
+2. Second Web/Application Server
+Why added: For redundancy and load distribution
+
+Eliminates single server as SPOF
+
+Allows handling more concurrent users
+
+Enables rolling updates without downtime
+
+Provides geographic flexibility (if in different locations)
+
+3. Database Primary-Replica Cluster
+Why added: For data redundancy and read scalability
+
+Provides database failover capability
+
+Allows read operations to be distributed
+
+Enables database backups without downtime
+
+Improves database performance
+
+Load Balancer Configuration
+Distribution Algorithm
+Round Robin (or Least Connections for better performance)
+
+How Round Robin works:
+
+HAProxy maintains a list of healthy backend servers
+
+Incoming requests are distributed sequentially to each server
+
+Request 1 → Server1, Request 2 → Server2, Request 3 → Server1, etc.
+
+Each server gets an equal share of requests
+
+Alternative: Least Connections
+
+Distributes requests to the server with fewest active connections
+
+More efficient for variable request processing times
+
+Better load distribution for uneven workloads
+
+Active-Active vs Active-Passive Setup
+Active-Active Setup (Our Configuration):
+
+Both servers are actively serving traffic
+
+Load balancer distributes requests to both servers
+
+Advantages: Better resource utilization, higher throughput
+
+Disadvantages: Requires session persistence for stateful applications
+
+Active-Passive Setup:
+
+Only one server (active) handles traffic
+
+Second server (passive) is on standby
+
+If active fails, passive takes over
+
+Advantages: Simpler configuration, no session sync issues
+
+Disadvantages: Wasted resources, lower capacity
+
+Our Choice: Active-Active because:
+
+Maximizes resource utilization
+
+Handles more traffic
+
+Both servers contribute to capacity
+
+Database Primary-Replica Cluster
+How it Works
+Primary (Master) Node:
+
+Handles all write operations (INSERT, UPDATE, DELETE)
+
+Records all changes in binary log
+
+Replicates changes to Replica nodes
+
+Replica (Slave) Node:
+
+Connects to Primary and requests binary log updates
+
+Applies changes locally
+
+Handles read operations (SELECT queries)
+
+Can be promoted to Primary if main fails
+
+Replication Process:
+
+text
+Write on Primary → Binary Log → Network → Replica reads log → Replica applies changes
+Primary vs Replica in Application Context
+Primary Node:
+
+Application directs ALL write operations to Primary
+
+Handles data consistency and integrity
+
+Source of truth for data
+
+Critical for transactional integrity
+
+Replica Node:
+
+Application directs READ-ONLY queries to Replica
+
+Reduces load on Primary
+
+Used for reporting, analytics, backups
+
+Provides data redundancy
+
+Application Configuration:
+
+php
+// Example database configuration
+$write_connection = "mysql://user:pass@primary_host:3306/db";
+$read_connection = "mysql://user:pass@replica_host:3306/db";
+
+// Write operations use primary
+$pdo_write = new PDO($write_connection);
+
+// Read operations use replica
+$pdo_read = new PDO($read_connection);
+Infrastructure Issues
+1. Single Points of Failure (SPOF)
+Remaining SPOFs:
+
+Single Load Balancer: If HAProxy fails, entire site becomes inaccessible
+
+Single Primary Database: If Primary fails, write operations stop (Replica can be promoted but with downtime)
+
+Shared Database Cluster: Both servers depend on same database cluster
+
+Single Network Path: All traffic flows through one load balancer
+
+2. Security Issues
+Missing Security Measures:
+
+No Firewall: Servers directly exposed to internet
+
+Solution: Implement network ACLs and host-based firewalls
+
+No HTTPS/SSL Termination: Communication is unencrypted
+
+Solution: Configure SSL certificates on load balancer
+
+No WAF (Web Application Firewall): Vulnerable to application-layer attacks
+
+Solution: Deploy WAF in front of load balancer
+
+No SSH Key Authentication: Potential password-based attacks
+
+Solution: Enforce SSH key authentication
+
+Database Exposed: Database cluster accessible from application servers only, but no network segmentation
+
+Solution: Implement private subnet for database
+
+3. No Monitoring
+Missing Monitoring:
+
+No Server Monitoring: CPU, memory, disk usage not tracked
+
+Solution: Implement monitoring (Nagios, Zabbix, Prometheus)
+
+No Application Monitoring: Application performance, errors not tracked
+
+Solution: Use APM tools (New Relic, AppDynamics)
+
+No Traffic Monitoring: No insight into traffic patterns, attacks
+
+Solution: Implement traffic analysis (ELK Stack, Graylog)
+
+No Database Monitoring: Query performance, replication lag not monitored
+
+Solution: Use database monitoring tools
+
+No Alerting: No notifications for failures or threshold breaches
+
+Solution: Configure alerting system
+
+Additional Issues
+4. Session Management
+Problem: User sessions stored locally on each server
+
+Impact: If user hits different servers, session data lost
+
+Solution: Implement shared session storage (Redis, database)
+
+5. File Synchronization
+Problem: Application files not synchronized between servers
+
+Impact: Code differences between servers
+
+Solution: Use deployment tools, shared storage, or file synchronization
+
+6. No Caching Layer
+Problem: Repeated database queries for same data
+
+Impact: Poor performance, database overload
+
+Solution: Implement caching (Redis, Memcached)
+
+7. No Disaster Recovery
+Problem: No backup strategy or recovery plan
+
+Impact: Data loss in case of catastrophic failure
+
+Solution: Implement automated backups, off-site storage, and recovery testing
+
+Summary
+This distributed infrastructure improves upon the simple web stack by:
+
+Adding redundancy for web/application servers
+
+Implementing load balancing
+
+Adding database replication
+
+However, it still has significant issues that need to be addressed for production use:
+
+Load balancer is a SPOF (needs redundancy)
+
+Critical security measures missing
+
+No monitoring or alerting
+
+Session management challenges
+
+No disaster recovery plan
+
+For a production environment, this infrastructure would need additional components like redundant load balancers, firewalls, monitoring systems, and proper security configurations.

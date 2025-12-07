@@ -1,0 +1,113 @@
+User Request Flow
+User Action: A user enters www.foobar.com in their web browser
+
+DNS Query: The browser queries DNS servers to resolve the domain name
+
+DNS Response: DNS returns the IP address 8.8.8.8 (where the A record for www.foobar.com points)
+
+Connection: Browser establishes TCP connection with server at 8.8.8.8:80 (HTTP) or :443 (HTTPS)
+
+Request Processing: Server processes the request and returns the web page
+
+Infrastructure Components Explained
+1. What is a server?
+A server is a computer system or program that provides services, resources, or data to other computers (called clients) over a network. In this infrastructure, it's a single physical or virtual machine that hosts all components needed to serve the website.
+
+2. What is the role of the domain name?
+The domain name foobar.com provides a human-readable address that maps to the server's IP address (8.8.8.8) through DNS. This makes it easier for users to remember and access the website instead of typing numerical IP addresses.
+
+3. What type of DNS record is "www" in www.foobar.com?
+The "www" in www.foobar.com is configured as an A record (Address record) that directly maps the subdomain www to the IP address 8.8.8.8. Alternatively, it could be a CNAME record pointing to foobar.com.
+
+4. What is the role of the web server (Nginx)?
+The web server (Nginx):
+
+Listens for incoming HTTP/HTTPS requests on ports 80/443
+
+Serves static content (HTML, CSS, JavaScript, images) directly
+
+Acts as a reverse proxy, forwarding dynamic requests to the application server
+
+Handles SSL/TLS encryption for secure connections
+
+Manages request routing and load balancing
+
+5. What is the role of the application server?
+The application server:
+
+Executes the application code (PHP, Python, Node.js, etc.)
+
+Processes business logic and dynamic content generation
+
+Manages user sessions, authentication, and authorization
+
+Communicates with the database to retrieve/store data
+
+Generates dynamic HTML responses
+
+6. What is the role of the database (MySQL)?
+The database (MySQL):
+
+Stores and manages structured data (users, products, content, etc.)
+
+Provides data persistence across sessions
+
+Ensures data integrity and security
+
+Allows efficient querying and data manipulation
+
+Manages relationships between data entities
+
+7. What is the server using to communicate with the user's computer?
+The server communicates using:
+
+HTTP (Hypertext Transfer Protocol) on port 80 for unencrypted communication
+
+HTTPS (HTTP Secure) on port 443 for encrypted communication using SSL/TLS
+
+This follows the client-server model with request-response cycles
+
+Infrastructure Issues
+1. Single Point of Failure (SPOF)
+Problem: The entire website depends on one server
+Impact: If the server fails, the website becomes completely unavailable
+Possible failures: Hardware failure, network issues, power outage, software crashes, DDoS attacks
+
+2. Downtime During Maintenance
+Problem: Any maintenance requires taking the website offline
+Examples:
+
+Deploying new code requires restarting services
+
+Applying security patches needs server reboot
+
+Database maintenance causes service interruption
+
+OS updates require downtime
+Impact: Poor user experience, lost revenue, damaged reputation
+
+3. Cannot Scale with Increased Traffic
+Problem: Single server has finite resources
+Limitations:
+
+CPU: Limited processing power for concurrent users
+
+RAM: Limited memory for running processes
+
+Storage: Limited disk space for growing data
+
+Network: Limited bandwidth for high traffic
+Consequences: Slow performance during traffic spikes, website crashes, inability to handle growth
+
+Additional Issues:
+Security: All components on one server increases attack surface
+
+Performance: Database and application compete for same resources
+
+Geographic Limitations: All users worldwide connect to one location
+
+Backup Challenges: Backups may require taking site offline
+
+Summary
+This simple web stack is cost-effective and easy to set up, making it suitable for small websites with low traffic. However, its limitations become apparent as the site grows in popularity or requires high availability. For production environments with significant traffic, a more distributed architecture would be necessary.
+
